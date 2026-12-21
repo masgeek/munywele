@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.github
+.idea
+.env
+.env.*
+!.env.example
+*.log
+tests
+deploy
+README.md

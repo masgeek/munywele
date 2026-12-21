@@ -1,0 +1,74 @@
+# Production stack for the VPS. Run through deploy/deploy.sh.
+# Everything binds to 127.0.0.1: only Caddy (on the host) is exposed to the internet.
+name: munywele
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:5432:5432'
+    environment:
+      POSTGRES_USER: munywele
+      POSTGRES_DB: munywele
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U munywele -d munywele']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ..
+      network: host # lets the build reach the db on 127.0.0.1:5432
+      target: runner
+      args:
+        DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@127.0.0.1:5432/munywele
+        PAYLOAD_SECRET: ${PAYLOAD_SECRET}
+        NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+    image: munywele-web:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3000:3000'
+    env_file: ../.env.production
+    environment:
+      DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@db:5432/munywele
+    volumes:
+      - media:/app/public/media
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  # One-off: `docker compose run --rm migrate` (deploy.sh does this on every release).
+  migrate:
+    profiles: ['tools']
+    build:
+      context: ..
+      network: host
+      target: builder
+      args:
+        DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@127.0.0.1:5432/munywele
+        PAYLOAD_SECRET: ${PAYLOAD_SECRET}
+        NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
+    image: munywele-builder:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ../.env.production
+    environment:
+      DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@db:5432/munywele
+    command: ['pnpm', 'payload', 'migrate']
+
+volumes:
+  pgdata:
+  media:

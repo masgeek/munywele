@@ -1,0 +1,39 @@
+# /etc/caddy/Caddyfile on the VPS. Caddy obtains and renews TLS certificates itself.
+# If the domain is proxied through Cloudflare, set SSL/TLS mode to "Full (strict)".
+{
+	email admin@munywele.co.ke
+}
+
+www.munywele.co.ke {
+	redir https://munywele.co.ke{uri} permanent
+}
+
+munywele.co.ke {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Long-lived caching for fingerprinted build assets only.
+	@static path /_next/static/*
+	header @static Cache-Control "public, max-age=31536000, immutable"
+
+	# Cap request bodies (media uploads go through the admin).
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		health_uri /healthz
+		health_interval 30s
+	}
+
+	log {
+		output file /var/log/caddy/munywele.access.log {
+			roll_size 50mb
+			roll_keep 10
+		}
+	}
+}
