@@ -1,3 +1,5 @@
+'use client'
+
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
 import {
   DefaultNodeTypes,
@@ -21,23 +23,29 @@ import type {
 import { BannerBlock } from '@/blocks/Banner/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { cn } from '@/utilities/ui'
+import { localizePath, type Locale } from '@/i18n/config'
+import { useLocale } from '@/providers/Locale'
+import { docPath } from '@/utilities/collectionPaths'
 
 type NodeTypes =
   | DefaultNodeTypes
   | SerializedBlockNode<CTABlockProps | MediaBlockProps | BannerBlockProps | CodeBlockProps>
 
-const internalDocToHref = ({ linkNode }: { linkNode: SerializedLinkNode }) => {
-  const { value, relationTo } = linkNode.fields.doc!
-  if (typeof value !== 'object') {
-    throw new Error('Expected value to be an object')
+const makeInternalDocToHref =
+  (locale: Locale) =>
+  ({ linkNode }: { linkNode: SerializedLinkNode }) => {
+    const { value, relationTo } = linkNode.fields.doc!
+    if (typeof value !== 'object') {
+      throw new Error('Expected value to be an object')
+    }
+    return localizePath(locale, docPath(relationTo, String((value as { slug?: string }).slug ?? '')))
   }
-  const slug = value.slug
-  return relationTo === 'posts' ? `/posts/${slug}` : `/${slug}`
-}
 
-const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) => ({
+const makeConverters =
+  (locale: Locale): JSXConvertersFunction<NodeTypes> =>
+  ({ defaultConverters }) => ({
   ...defaultConverters,
-  ...LinkJSXConverter({ internalDocToHref }),
+  ...LinkJSXConverter({ internalDocToHref: makeInternalDocToHref(locale) }),
   blocks: {
     banner: ({ node }) => <BannerBlock className="col-start-2 mb-4" {...node.fields} />,
     mediaBlock: ({ node }) => (
@@ -63,9 +71,10 @@ type Props = {
 
 export default function RichText(props: Props) {
   const { className, enableProse = true, enableGutter = true, ...rest } = props
+  const locale = useLocale()
   return (
     <ConvertRichText
-      converters={jsxConverters}
+      converters={makeConverters(locale)}
       className={cn(
         'payload-richtext',
         {

@@ -5,16 +5,17 @@ import React from 'react'
 import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
 import { CMSLink } from '@/components/Link'
 import { Logo } from '@/components/Logo/Logo'
+import type { Locale } from '@/i18n/config'
 
-export async function Footer() {
-  const footerData = await getCachedGlobal('footer', 1)()
+export async function Footer({ locale }: { locale: Locale }) {
+  const footerData = await getCachedGlobal('footer', 1, locale)()
 
   const navItems = footerData?.navItems || []
 
   return (
     <footer className="mt-auto border-t border-border bg-black dark:bg-card text-white">
       <div className="container py-8 gap-8 flex flex-col md:flex-row md:justify-between">
-        <Link className="flex items-center" href="/">
+        <Link className="flex items-center" href={`/${locale}`}>
           <Logo />
         </Link>
 

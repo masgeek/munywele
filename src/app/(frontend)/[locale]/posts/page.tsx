@@ -6,18 +6,33 @@ import { Pagination } from '@/components/Pagination'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
+import { notFound } from 'next/navigation'
+
+import { defaultLocale, isLocale, locales, type Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionary'
 import PageClient from './page.client'
 
 export const dynamic = 'force-static'
 export const revalidate = 600
 
-export default async function Page() {
+type Args = { params: Promise<{ locale: string }> }
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }))
+}
+
+export default async function Page({ params: paramsPromise }: Args) {
+  const { locale } = await paramsPromise
+  if (!isLocale(locale)) notFound()
+  const dict = getDictionary(locale)
   const payload = await getPayload({ config: configPromise })
 
   const posts = await payload.find({
     collection: 'posts',
     depth: 1,
     limit: 12,
+    locale,
+    fallbackLocale: defaultLocale,
     overrideAccess: false,
     select: {
       title: true,
@@ -32,7 +47,7 @@ export default async function Page() {
       <PageClient />
       <div className="container mb-16">
         <div className="prose dark:prose-invert max-w-none">
-          <h1>Posts</h1>
+          <h1>{dict.posts}</h1>
         </div>
       </div>
 
@@ -41,6 +56,7 @@ export default async function Page() {
           collection="posts"
           currentPage={posts.page}
           limit={12}
+          locale={locale}
           totalDocs={posts.totalDocs}
         />
       </div>
@@ -56,8 +72,11 @@ export default async function Page() {
   )
 }
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
+  const { locale } = await paramsPromise
+  const safeLocale: Locale = isLocale(locale) ? locale : defaultLocale
+
   return {
-    title: `Payload Website Template Posts`,
+    title: getDictionary(safeLocale).posts,
   }
 }

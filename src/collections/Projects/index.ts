@@ -60,11 +60,11 @@ export const Projects: CollectionConfig<'projects'> = {
   admin: {
     defaultColumns: ['title', 'client', 'featured', 'publishedAt', 'updatedAt'],
     livePreview: {
-      url: ({ data, req }) =>
-        generatePreviewPath({ slug: data?.slug, collection: 'projects', req }),
+      url: ({ data, locale, req }) =>
+        generatePreviewPath({ slug: data?.slug, collection: 'projects', locale: locale?.code, req }),
     },
-    preview: (data, { req }) =>
-      generatePreviewPath({ slug: data?.slug as string, collection: 'projects', req }),
+    preview: (data, { locale, req }) =>
+      generatePreviewPath({ slug: data?.slug as string, collection: 'projects', locale: locale, req }),
     useAsTitle: 'title',
   },
   fields: [

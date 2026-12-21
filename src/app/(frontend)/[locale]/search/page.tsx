@@ -7,13 +7,20 @@ import React from 'react'
 import { Search } from '@/search/Component'
 import PageClient from './page.client'
 import { CardPostData } from '@/components/Card'
+import { notFound } from 'next/navigation'
+import { defaultLocale, isLocale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionary'
 
 type Args = {
+  params: Promise<{ locale: string }>
   searchParams: Promise<{
     q: string
   }>
 }
-export default async function Page({ searchParams: searchParamsPromise }: Args) {
+export default async function Page({ params: paramsPromise, searchParams: searchParamsPromise }: Args) {
+  const { locale } = await paramsPromise
+  if (!isLocale(locale)) notFound()
+  const dict = getDictionary(locale)
   const { q: query } = await searchParamsPromise
   const payload = await getPayload({ config: configPromise })
 
@@ -21,6 +28,8 @@ export default async function Page({ searchParams: searchParamsPromise }: Args) 
     collection: 'search',
     depth: 1,
     limit: 12,
+    locale,
+    fallbackLocale: defaultLocale,
     select: {
       title: true,
       slug: true,
@@ -64,7 +73,7 @@ export default async function Page({ searchParams: searchParamsPromise }: Args) 
       <PageClient />
       <div className="container mb-16">
         <div className="prose dark:prose-invert max-w-none text-center">
-          <h1 className="mb-8 lg:mb-16">Search</h1>
+          <h1 className="mb-8 lg:mb-16">{dict.search}</h1>
 
           <div className="max-w-[50rem] mx-auto">
             <Search />
@@ -73,16 +82,23 @@ export default async function Page({ searchParams: searchParamsPromise }: Args) 
       </div>
 
       {posts.totalDocs > 0 ? (
-        <CollectionArchive posts={posts.docs as CardPostData[]} />
+        <CollectionArchive
+          posts={(posts.docs as (CardPostData & { doc?: { relationTo?: string } })[]).map((result) => ({
+            ...result,
+            relationTo: result.doc?.relationTo as CardPostData['relationTo'],
+          }))}
+        />
       ) : (
-        <div className="container">No results found.</div>
+        <div className="container">{dict.noResults}</div>
       )}
     </div>
   )
 }
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata({ params: paramsPromise }: Pick<Args, 'params'>): Promise<Metadata> {
+  const { locale } = await paramsPromise
+
   return {
-    title: `Payload Website Template Search`,
+    title: getDictionary(isLocale(locale) ? locale : defaultLocale).search,
   }
 }

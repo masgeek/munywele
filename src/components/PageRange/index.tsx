@@ -1,5 +1,8 @@
 import React from 'react'
 
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionary'
+
 const defaultLabels = {
   plural: 'Docs',
   singular: 'Doc',
@@ -21,6 +24,7 @@ export const PageRange: React.FC<{
   }
   currentPage?: number
   limit?: number
+  locale?: Locale
   totalDocs?: number
 }> = (props) => {
   const {
@@ -29,8 +33,10 @@ export const PageRange: React.FC<{
     collectionLabels: collectionLabelsFromProps,
     currentPage,
     limit,
+    locale = 'en',
     totalDocs,
   } = props
+  const dict = getDictionary(locale)
 
   let indexStart = (currentPage ? currentPage - 1 : 1) * (limit || 1) + 1
   if (totalDocs && indexStart > totalDocs) indexStart = 0
@@ -40,16 +46,16 @@ export const PageRange: React.FC<{
 
   const { plural, singular } =
     collectionLabelsFromProps ||
-    (collection ? defaultCollectionLabels[collection] : undefined) ||
+    (collection ? { plural: dict.posts, singular: dict.post } : undefined) ||
     defaultLabels ||
     {}
 
   return (
     <div className={[className, 'font-semibold'].filter(Boolean).join(' ')}>
-      {(typeof totalDocs === 'undefined' || totalDocs === 0) && 'Search produced no results.'}
+      {(typeof totalDocs === 'undefined' || totalDocs === 0) && dict.searchNoResults}
       {typeof totalDocs !== 'undefined' &&
         totalDocs > 0 &&
-        `Showing ${indexStart}${indexStart > 0 ? ` - ${indexEnd}` : ''} of ${totalDocs} ${
+        `${dict.showing} ${indexStart}${indexStart > 0 ? ` - ${indexEnd}` : ''} ${dict.of} ${totalDocs} ${
           totalDocs > 1 ? plural : singular
         }`}
     </div>

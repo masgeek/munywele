@@ -49,11 +49,11 @@ export const Services: CollectionConfig<'services'> = {
   admin: {
     defaultColumns: ['title', 'order', 'featured', 'updatedAt'],
     livePreview: {
-      url: ({ data, req }) =>
-        generatePreviewPath({ slug: data?.slug, collection: 'services', req }),
+      url: ({ data, locale, req }) =>
+        generatePreviewPath({ slug: data?.slug, collection: 'services', locale: locale?.code, req }),
     },
-    preview: (data, { req }) =>
-      generatePreviewPath({ slug: data?.slug as string, collection: 'services', req }),
+    preview: (data, { locale, req }) =>
+      generatePreviewPath({ slug: data?.slug as string, collection: 'services', locale: locale, req }),
     useAsTitle: 'title',
   },
   fields: [

@@ -1,6 +1,8 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 
-import { revalidatePath, revalidateTag } from 'next/cache'
+import { revalidateTag } from 'next/cache'
+
+import { revalidateLocalized } from '@/utilities/revalidateLocalized'
 
 type Args = {
   /** Public URL prefix of the collection, e.g. `/projects`. */
@@ -30,7 +32,7 @@ export const createRevalidateHooks = ({ prefix, sitemapTag }: Args) => {
     if (current._status === 'published') {
       const path = `${prefix}/${current.slug}`
       payload.logger.info(`Revalidating ${path}`)
-      revalidatePath(path)
+      revalidateLocalized(path)
       revalidateTag(sitemapTag, 'max')
     }
 
@@ -41,7 +43,7 @@ export const createRevalidateHooks = ({ prefix, sitemapTag }: Args) => {
     ) {
       const oldPath = `${prefix}/${previous.slug}`
       payload.logger.info(`Revalidating old path ${oldPath}`)
-      revalidatePath(oldPath)
+      revalidateLocalized(oldPath)
       revalidateTag(sitemapTag, 'max')
     }
 
@@ -50,7 +52,7 @@ export const createRevalidateHooks = ({ prefix, sitemapTag }: Args) => {
 
   const afterDelete: CollectionAfterDeleteHook = ({ doc, req: { context } }) => {
     if (!context.disableRevalidate) {
-      revalidatePath(`${prefix}/${(doc as Revalidatable)?.slug}`)
+      revalidateLocalized(`${prefix}/${(doc as Revalidatable)?.slug}`)
       revalidateTag(sitemapTag, 'max')
     }
     return doc

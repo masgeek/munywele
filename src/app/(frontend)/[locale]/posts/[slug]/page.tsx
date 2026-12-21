@@ -10,6 +10,9 @@ import RichText from '@/components/RichText'
 
 import type { Post } from '@/payload-types'
 
+import { defaultLocale, isLocale, locales, type Locale } from '@/i18n/config'
+import { notFound } from 'next/navigation'
+
 import { PostHero } from '@/heros/PostHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import PageClient from './page.client'
@@ -28,39 +31,37 @@ export async function generateStaticParams() {
     },
   })
 
-  const params = posts.docs.map(({ slug }) => {
-    return { slug }
-  })
-
-  return params
+  return locales.flatMap((locale) => posts.docs.map(({ slug }) => ({ locale, slug })))
 }
 
 type Args = {
   params: Promise<{
+    locale: string
     slug?: string
   }>
 }
 
 export default async function Post({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
-  const { slug = '' } = await paramsPromise
+  const { locale, slug = '' } = await paramsPromise
+  if (!isLocale(locale)) notFound()
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
   const url = '/posts/' + decodedSlug
-  const post = await queryPostBySlug({ slug: decodedSlug })
+  const post = await queryPostBySlug({ locale, slug: decodedSlug })
 
-  if (!post) return <PayloadRedirects url={url} />
+  if (!post) return <PayloadRedirects locale={locale} url={url} />
 
   return (
     <article className="pt-16 pb-16">
       <PageClient />
 
       {/* Allows redirects for valid pages too */}
-      <PayloadRedirects disableNotFound url={url} />
+      <PayloadRedirects disableNotFound locale={locale} url={url} />
 
       {draft && <LivePreviewListener />}
 
-      <PostHero post={post} />
+      <PostHero locale={locale} post={post} />
 
       <div className="flex flex-col items-center gap-4 pt-8">
         <div className="container">
@@ -78,15 +79,16 @@ export default async function Post({ params: paramsPromise }: Args) {
 }
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
-  const { slug = '' } = await paramsPromise
+  const { locale, slug = '' } = await paramsPromise
+  const safeLocale: Locale = isLocale(locale) ? locale : defaultLocale
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
-  const post = await queryPostBySlug({ slug: decodedSlug })
+  const post = await queryPostBySlug({ locale: safeLocale, slug: decodedSlug })
 
-  return generateMeta({ doc: post })
+  return generateMeta({ doc: post, locale: safeLocale, path: '/posts/' + decodedSlug })
 }
 
-const queryPostBySlug = cache(async ({ slug }: { slug: string }) => {
+const queryPostBySlug = cache(async ({ locale, slug }: { locale: Locale; slug: string }) => {
   const { isEnabled: draft } = await draftMode()
 
   const payload = await getPayload({ config: configPromise })
@@ -95,6 +97,8 @@ const queryPostBySlug = cache(async ({ slug }: { slug: string }) => {
     collection: 'posts',
     draft,
     limit: 1,
+    locale,
+    fallbackLocale: defaultLocale,
     overrideAccess: draft,
     pagination: false,
     where: {

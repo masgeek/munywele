@@ -10,6 +10,8 @@ import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
 
 import { fields } from './fields'
 import { getClientSideURL } from '@/utilities/getURL'
+import { localizePath } from '@/i18n/config'
+import { useLocale } from '@/providers/Locale'
 
 export type FormBlockType = {
   blockName?: string
@@ -45,6 +47,7 @@ export const FormBlock: React.FC<
   const [hasSubmitted, setHasSubmitted] = useState<boolean>()
   const [error, setError] = useState<{ message: string; status?: string } | undefined>()
   const router = useRouter()
+  const locale = useLocale()
 
   const onSubmit = useCallback(
     (data: FormFieldBlock[]) => {
@@ -97,7 +100,7 @@ export const FormBlock: React.FC<
 
             const redirectUrl = url
 
-            if (redirectUrl) router.push(redirectUrl)
+            if (redirectUrl) router.push(localizePath(locale, redirectUrl))
           }
         } catch (err) {
           console.warn(err)

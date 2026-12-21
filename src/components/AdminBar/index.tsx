@@ -7,6 +7,8 @@ import { useSelectedLayoutSegments } from 'next/navigation'
 import { PayloadAdminBar } from '@payloadcms/admin-bar'
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale } from '@/providers/Locale'
+import { localizePath } from '@/i18n/config'
 
 import './index.scss'
 
@@ -27,6 +29,10 @@ const collectionLabels = {
     plural: 'Projects',
     singular: 'Project',
   },
+  services: {
+    plural: 'Services',
+    singular: 'Service',
+  },
 }
 
 const Title: React.FC = () => <span>Dashboard</span>
@@ -37,10 +43,11 @@ export const AdminBar: React.FC<{
   const { adminBarProps } = props || {}
   const segments = useSelectedLayoutSegments()
   const [show, setShow] = useState(false)
-  const collection = (
-    collectionLabels[segments?.[1] as keyof typeof collectionLabels] ? segments[1] : 'pages'
-  ) as keyof typeof collectionLabels
+  // Segments may include the locale, so match the first one that names a collection.
+  const collection = (segments?.find((segment) => segment in collectionLabels) ??
+    'pages') as keyof typeof collectionLabels
   const router = useRouter()
+  const locale = useLocale()
 
   const onAuthChange = React.useCallback((user: PayloadMeUser) => {
     setShow(Boolean(user?.id))
@@ -72,7 +79,7 @@ export const AdminBar: React.FC<{
           onAuthChange={onAuthChange}
           onPreviewExit={() => {
             fetch('/next/exit-preview').then(() => {
-              router.push('/')
+              router.push(localizePath(locale, '/'))
               router.refresh()
             })
           }}

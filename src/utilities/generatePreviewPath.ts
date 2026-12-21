@@ -1,29 +1,27 @@
 import { PreviewSearchParams } from '@/app/(frontend)/next/preview/route'
+import { defaultLocale, isLocale, localizePath } from '@/i18n/config'
+import { collectionPrefix } from '@/utilities/collectionPaths'
 import { PayloadRequest, CollectionSlug } from 'payload'
 
-const collectionPrefixMap: Partial<Record<CollectionSlug, string>> = {
-  posts: '/posts',
-  projects: '/projects',
-  services: '/services',
-  pages: '',
-}
-
 type Props = {
-  collection: keyof typeof collectionPrefixMap
+  collection: keyof typeof collectionPrefix & CollectionSlug
+  /** Locale code of the document being previewed. */
+  locale?: null | string
   slug: string
   req: PayloadRequest
 }
 
-export const generatePreviewPath = ({ collection, slug }: Props) => {
+export const generatePreviewPath = ({ collection, locale, slug }: Props) => {
   if (slug === undefined || slug === null) {
     return null
   }
 
   // Encode to support slugs with special characters
   const encodedSlug = encodeURIComponent(slug)
+  const safeLocale = isLocale(locale) ? locale : defaultLocale
 
   const encodedParams = new URLSearchParams({
-    path: `${collectionPrefixMap[collection]}/${encodedSlug}`,
+    path: localizePath(safeLocale, `${collectionPrefix[collection]}/${encodedSlug}`),
     previewSecret: process.env.PREVIEW_SECRET || '',
   } satisfies PreviewSearchParams)
 

@@ -12,9 +12,10 @@ import { beforeSyncWithSearch } from '@/search/beforeSync'
 
 import { Page, Post, Project, Service } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
+import { siteName } from '@/utilities/siteConfig'
 
 const generateTitle: GenerateTitle<Post | Page | Project | Service> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Website Template` : 'Payload Website Template'
+  return doc?.title ? `${doc.title} | ${siteName}` : siteName
 }
 
 const urlPrefixes: Record<string, string> = {
@@ -23,11 +24,11 @@ const urlPrefixes: Record<string, string> = {
   services: '/services',
 }
 
-const generateURL: GenerateURL<Post | Page | Project | Service> = ({ doc, collectionConfig }) => {
+const generateURL: GenerateURL<Post | Page | Project | Service> = ({ doc, collectionConfig, locale }) => {
   const url = getServerSideURL()
   const prefix = (collectionConfig && urlPrefixes[collectionConfig.slug]) || ''
 
-  return doc?.slug ? `${url}${prefix}/${doc.slug}` : url
+  return doc?.slug ? `${url}/${locale || 'en'}${prefix}/${doc.slug}` : url
 }
 
 export const plugins: Plugin[] = [
@@ -68,6 +69,13 @@ export const plugins: Plugin[] = [
     formOverrides: {
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
+          // Form copy is translated per language; the English text is the fallback.
+          if (
+            'name' in field &&
+            ['title', 'fields', 'submitButtonLabel', 'confirmationMessage'].includes(field.name)
+          ) {
+            field = { ...field, localized: true } as typeof field
+          }
           if ('name' in field && field.name === 'confirmationMessage') {
             return {
               ...field,

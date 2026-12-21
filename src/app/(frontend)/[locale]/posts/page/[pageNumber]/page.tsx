@@ -9,16 +9,22 @@ import React from 'react'
 import PageClient from './page.client'
 import { notFound } from 'next/navigation'
 
+import { defaultLocale, isLocale, locales } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionary'
+
 export const revalidate = 600
 
 type Args = {
   params: Promise<{
+    locale: string
     pageNumber: string
   }>
 }
 
 export default async function Page({ params: paramsPromise }: Args) {
-  const { pageNumber } = await paramsPromise
+  const { locale, pageNumber } = await paramsPromise
+  if (!isLocale(locale)) notFound()
+  const dict = getDictionary(locale)
   const payload = await getPayload({ config: configPromise })
 
   const sanitizedPageNumber = Number(pageNumber)
@@ -30,6 +36,8 @@ export default async function Page({ params: paramsPromise }: Args) {
     depth: 1,
     limit: 12,
     page: sanitizedPageNumber,
+    locale,
+    fallbackLocale: defaultLocale,
     overrideAccess: false,
   })
 
@@ -38,7 +46,7 @@ export default async function Page({ params: paramsPromise }: Args) {
       <PageClient />
       <div className="container mb-16">
         <div className="prose dark:prose-invert max-w-none">
-          <h1>Posts</h1>
+          <h1>{dict.posts}</h1>
         </div>
       </div>
 
@@ -47,6 +55,7 @@ export default async function Page({ params: paramsPromise }: Args) {
           collection="posts"
           currentPage={posts.page}
           limit={12}
+          locale={locale}
           totalDocs={posts.totalDocs}
         />
       </div>
@@ -63,9 +72,10 @@ export default async function Page({ params: paramsPromise }: Args) {
 }
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
-  const { pageNumber } = await paramsPromise
+  const { locale, pageNumber } = await paramsPromise
+  const dict = getDictionary(isLocale(locale) ? locale : defaultLocale)
   return {
-    title: `Payload Website Template Posts Page ${pageNumber || ''}`,
+    title: `${dict.posts} ${pageNumber || ''}`.trim(),
   }
 }
 
@@ -76,12 +86,15 @@ export async function generateStaticParams() {
     overrideAccess: false,
   })
 
-  const totalPages = Math.ceil(totalDocs / 10)
+  // The archive shows 12 posts per page.
+  const totalPages = Math.ceil(totalDocs / 12)
 
-  const pages: { pageNumber: string }[] = []
+  const pages: { locale: string; pageNumber: string }[] = []
 
-  for (let i = 1; i <= totalPages; i++) {
-    pages.push({ pageNumber: String(i) })
+  for (const locale of locales) {
+    for (let i = 1; i <= totalPages; i++) {
+      pages.push({ locale, pageNumber: String(i) })
+    }
   }
 
   return pages
