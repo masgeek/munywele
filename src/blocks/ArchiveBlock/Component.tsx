@@ -43,6 +43,9 @@ export const ArchiveBlock: React.FC<
 
     const fetchedPosts = await payload.find({
       collection: relationTo,
+      // Respect collection access: without this the query runs with full privileges
+      // and lists never-published drafts on public pages.
+      overrideAccess: false,
       depth: 1,
       limit,
       locale,

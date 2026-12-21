@@ -5,23 +5,42 @@ import { siteName } from '@/utilities/siteConfig'
 
 interface Props {
   className?: string
-  // Kept so existing call sites (header, footer) don't change; a text mark needs neither.
   loading?: 'lazy' | 'eager'
   priority?: 'auto' | 'high' | 'low'
+  /** Force the white logo (for the dark footer); otherwise the dark logo is swapped for white in dark mode. */
+  onDark?: boolean
 }
 
-/**
- * Text wordmark. Replace with an <img> or SVG once a logo exists; every call
- * site goes through this component, so that is the only change needed.
- */
-export const Logo = ({ className }: Props) => (
-  <span
-    className={clsx(
-      'inline-flex items-baseline gap-0.5 text-2xl font-semibold tracking-tight text-primary',
-      className,
-    )}
-  >
-    {siteName}
-    <span aria-hidden className="inline-block size-1.5 rounded-full bg-accent" />
-  </span>
-)
+// Aspect ratios of the two SVGs (width / height).
+const WIDTH = 842
+const HEIGHT = 229
+
+/* eslint-disable @next/next/no-img-element */
+export const Logo = ({ className, loading = 'lazy', priority = 'low', onDark }: Props) => {
+  const common = {
+    alt: siteName,
+    width: WIDTH,
+    height: HEIGHT,
+    loading,
+    fetchPriority: priority,
+    decoding: 'async' as const,
+  }
+  const size = 'h-10 w-auto'
+
+  if (onDark) {
+    return <img {...common} src="/brand/logo-white.svg" className={clsx(size, className)} />
+  }
+
+  return (
+    <>
+      <img {...common} src="/brand/logo.svg" className={clsx(size, 'dark:hidden', className)} />
+      <img
+        {...common}
+        alt=""
+        aria-hidden
+        src="/brand/logo-white.svg"
+        className={clsx(size, 'hidden dark:block', className)}
+      />
+    </>
+  )
+}

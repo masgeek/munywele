@@ -8,6 +8,7 @@ import { NewsletterForm } from '@/components/NewsletterForm'
 import { getDictionary } from '@/i18n/dictionary'
 import type { Locale } from '@/i18n/config'
 import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
+import { legalName } from '@/utilities/siteConfig'
 
 export async function Footer({ locale }: { locale: Locale }) {
   const footerData = await getCachedGlobal('footer', 1, locale)()
@@ -19,7 +20,7 @@ export async function Footer({ locale }: { locale: Locale }) {
       <div className="container grid gap-10 py-12 md:grid-cols-2">
         <div className="space-y-4">
           <Link className="inline-flex" href={`/${locale}`}>
-            <Logo className="text-primary-foreground" />
+            <Logo onDark />
           </Link>
           <p className="max-w-sm text-sm opacity-80">{dict.footerTagline}</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 pt-2">
@@ -33,7 +34,7 @@ export async function Footer({ locale }: { locale: Locale }) {
       <div className="border-t border-primary-foreground/20">
         <div className="container flex flex-col gap-3 py-5 text-sm opacity-80 md:flex-row md:items-center md:justify-between">
           <p>
-            © {new Date().getFullYear()} Munywele. {dict.allRightsReserved}
+            © {new Date().getFullYear()} {legalName}. {dict.allRightsReserved}
           </p>
           <ThemeSelector />
         </div>

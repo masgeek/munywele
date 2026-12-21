@@ -1,7 +1,9 @@
 /** Single place for site-wide branding used by metadata and Open Graph. */
-export const siteName = 'Munywele'
+export const siteName = 'Munywele Consulting'
+/** Registered name, used in the footer and structured data. */
+export const legalName = 'Munywele Consulting Ltd'
 
 export const siteDescription: Record<'en' | 'sw', string> = {
-  en: 'Consultancy services and portfolio.',
-  sw: 'Huduma za ushauri na kazi zetu.',
+  en: 'Munywele Consulting Ltd: consultancy services and portfolio.',
+  sw: 'Munywele Consulting Ltd: huduma za ushauri na kazi zetu.',
 }

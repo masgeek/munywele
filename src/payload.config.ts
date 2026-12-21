@@ -83,7 +83,7 @@ export default buildConfig({
     ? {
         email: nodemailerAdapter({
           defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || 'no-reply@munywele.co.ke',
-          defaultFromName: process.env.EMAIL_FROM_NAME || 'Munywele',
+          defaultFromName: process.env.EMAIL_FROM_NAME || 'Munywele Consulting',
           transportOptions: {
             host: process.env.SMTP_HOST,
             port: Number(process.env.SMTP_PORT || 587),
