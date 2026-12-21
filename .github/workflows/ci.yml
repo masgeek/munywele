@@ -62,11 +62,17 @@ jobs:
           pnpm generate:types
           git diff --exit-code src/payload-types.ts
 
+      - name: Lint
+        run: pnpm lint
+
       - name: Typecheck
         run: pnpm exec tsc --noEmit
 
       - name: Apply database migrations
         run: pnpm payload migrate
+
+      - name: Integration tests
+        run: pnpm test:int
 
       - name: Build
         run: pnpm build

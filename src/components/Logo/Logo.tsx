@@ -1,29 +1,27 @@
 import clsx from 'clsx'
 import React from 'react'
 
+import { siteName } from '@/utilities/siteConfig'
+
 interface Props {
   className?: string
+  // Kept so existing call sites (header, footer) don't change; a text mark needs neither.
   loading?: 'lazy' | 'eager'
   priority?: 'auto' | 'high' | 'low'
 }
 
-export const Logo = (props: Props) => {
-  const { loading: loadingFromProps, priority: priorityFromProps, className } = props
-
-  const loading = loadingFromProps || 'lazy'
-  const priority = priorityFromProps || 'low'
-
-  return (
-    /* eslint-disable @next/next/no-img-element */
-    <img
-      alt="Payload Logo"
-      width={193}
-      height={34}
-      loading={loading}
-      fetchPriority={priority}
-      decoding="async"
-      className={clsx('max-w-[9.375rem] w-full h-[34px]', className)}
-      src="https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-logo-light.svg"
-    />
-  )
-}
+/**
+ * Text wordmark. Replace with an <img> or SVG once a logo exists; every call
+ * site goes through this component, so that is the only change needed.
+ */
+export const Logo = ({ className }: Props) => (
+  <span
+    className={clsx(
+      'inline-flex items-baseline gap-0.5 text-2xl font-semibold tracking-tight text-primary',
+      className,
+    )}
+  >
+    {siteName}
+    <span aria-hidden className="inline-block size-1.5 rounded-full bg-accent" />
+  </span>
+)

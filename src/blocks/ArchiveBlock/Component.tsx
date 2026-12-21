@@ -1,4 +1,4 @@
-import type { Post, ArchiveBlock as ArchiveBlockProps } from '@/payload-types'
+import type { Post, Project, Service, ArchiveBlock as ArchiveBlockProps } from '@/payload-types'
 
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
@@ -21,12 +21,14 @@ export const ArchiveBlock: React.FC<
     limit: limitFromProps,
     locale = defaultLocale,
     populateBy,
+    relationTo: relationFromProps,
     selectedDocs,
   } = props
 
   const limit = limitFromProps || 3
+  const relationTo = relationFromProps || 'posts'
 
-  let posts: Post[] = []
+  let posts: (Post | Project | Service)[] = []
 
   if (populateBy === 'collection') {
     const payload = await getPayload({ config: configPromise })
@@ -36,13 +38,16 @@ export const ArchiveBlock: React.FC<
       else return category
     })
 
+    // Services have no categories, so the category filter only applies to posts and projects.
+    const useCategories = relationTo !== 'services'
+
     const fetchedPosts = await payload.find({
-      collection: 'posts',
+      collection: relationTo,
       depth: 1,
       limit,
       locale,
       fallbackLocale: defaultLocale,
-      ...(flattenedCategories && flattenedCategories.length > 0
+      ...(useCategories && flattenedCategories && flattenedCategories.length > 0
         ? {
             where: {
               categories: {
@@ -53,7 +58,7 @@ export const ArchiveBlock: React.FC<
         : {}),
     })
 
-    posts = fetchedPosts.docs
+    posts = fetchedPosts.docs as (Post | Project | Service)[]
   } else {
     if (selectedDocs?.length) {
       const filteredSelectedPosts = selectedDocs.map((post) => {
@@ -71,7 +76,7 @@ export const ArchiveBlock: React.FC<
           <RichText className="ms-0 max-w-[48rem]" data={introContent} enableGutter={false} />
         </div>
       )}
-      <CollectionArchive posts={posts} />
+      <CollectionArchive posts={posts} relationTo={relationTo} />
     </div>
   )
 }

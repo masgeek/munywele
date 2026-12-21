@@ -45,6 +45,20 @@ const en = {
   next: 'Next',
   author: 'Author',
   datePublished: 'Date Published',
+  skipToContent: 'Skip to content',
+  footerTagline: 'Independent consultancy, working across Kenya and the region.',
+  allRightsReserved: 'All rights reserved.',
+  privacy: 'Privacy',
+  newsletterTitle: 'Occasional notes on our work',
+  newsletterHelp: 'A short email when we publish something new. Unsubscribe any time.',
+  emailAddress: 'Email address',
+  subscribe: 'Subscribe',
+  subscribed: 'Check your inbox to confirm your subscription.',
+  subscribeError: 'We could not subscribe you. Check the address and try again.',
+  spamCheckFailed: 'The spam check failed. Reload the page and try again.',
+  newsletterConfirmed: 'Thank you. Your subscription is confirmed.',
+  newsletterUnsubscribed: 'You have been unsubscribed.',
+  newsletterInvalid: 'This link is invalid or has expired.',
 }
 
 export type Dictionary = typeof en
@@ -94,6 +108,20 @@ const sw: Dictionary = {
   next: 'Inayofuata',
   author: 'Mwandishi',
   datePublished: 'Tarehe ya kuchapishwa',
+  skipToContent: 'Ruka hadi maudhui',
+  footerTagline: 'Ushauri huru, unaofanya kazi nchini Kenya na kanda nzima.',
+  allRightsReserved: 'Haki zote zimehifadhiwa.',
+  privacy: 'Faragha',
+  newsletterTitle: 'Taarifa fupi kuhusu kazi zetu',
+  newsletterHelp: 'Barua pepe fupi tunapochapisha jambo jipya. Unaweza kujiondoa wakati wowote.',
+  emailAddress: 'Anwani ya barua pepe',
+  subscribe: 'Jisajili',
+  subscribed: 'Angalia barua pepe yako ili kuthibitisha usajili wako.',
+  subscribeError: 'Hatukuweza kukusajili. Angalia anwani kisha jaribu tena.',
+  spamCheckFailed: 'Ukaguzi wa barua taka umeshindwa. Pakia ukurasa upya kisha jaribu tena.',
+  newsletterConfirmed: 'Asante. Usajili wako umethibitishwa.',
+  newsletterUnsubscribed: 'Umejiondoa kwenye orodha.',
+  newsletterInvalid: 'Kiungo hiki si sahihi au kimeisha muda.',
 }
 
 const dictionaries: Record<Locale, Dictionary> = { en, sw }

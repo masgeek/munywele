@@ -14,7 +14,10 @@ import { PayloadRedirects } from '@/components/PayloadRedirects'
 import RichText from '@/components/RichText'
 import { defaultLocale, isLocale, localizePath, locales, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionary'
+import { JsonLd } from '@/components/JsonLd'
 import { generateMeta } from '@/utilities/generateMeta'
+import { getServerSideURL } from '@/utilities/getURL'
+import { siteName } from '@/utilities/siteConfig'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -54,6 +57,18 @@ export default async function ServicePage({ params: paramsPromise }: Args) {
     <article className="pt-24 pb-24">
       <PayloadRedirects disableNotFound locale={locale} url={url} />
       {draft && <LivePreviewListener />}
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          name: service.title,
+          description: service.summary,
+          url: `${getServerSideURL()}${localizePath(locale, url)}`,
+          inLanguage: locale,
+          provider: { '@type': 'ProfessionalService', name: siteName, url: getServerSideURL() },
+          areaServed: 'KE',
+        }}
+      />
 
       <header className="container mb-12">
         <div className="max-w-[48rem]">

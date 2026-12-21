@@ -2,7 +2,7 @@
 import type { FormFieldBlock, Form as FormType } from '@payloadcms/plugin-form-builder/types'
 
 import { useRouter } from 'next/navigation'
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import RichText from '@/components/RichText'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,8 @@ import { fields } from './fields'
 import { getClientSideURL } from '@/utilities/getURL'
 import { localizePath } from '@/i18n/config'
 import { useLocale } from '@/providers/Locale'
+import { getDictionary } from '@/i18n/dictionary'
+import { Turnstile, turnstileEnabled, type TurnstileHandle } from '@/components/Turnstile'
 
 export type FormBlockType = {
   blockName?: string
@@ -48,12 +50,20 @@ export const FormBlock: React.FC<
   const [error, setError] = useState<{ message: string; status?: string } | undefined>()
   const router = useRouter()
   const locale = useLocale()
+  const dict = getDictionary(locale)
+  const [token, setToken] = useState<string | null>(null)
+  const turnstileRef = useRef<TurnstileHandle | null>(null)
 
   const onSubmit = useCallback(
     (data: FormFieldBlock[]) => {
       let loadingTimerID: ReturnType<typeof setTimeout>
       const submitForm = async () => {
         setError(undefined)
+
+        if (turnstileEnabled && !token) {
+          setError({ message: dict.spamCheckFailed })
+          return
+        }
 
         const dataToSend = Object.entries(data).map(([name, value]) => ({
           field: name,
@@ -73,6 +83,7 @@ export const FormBlock: React.FC<
             }),
             headers: {
               'Content-Type': 'application/json',
+              ...(token ? { 'x-turnstile-token': token } : {}),
             },
             method: 'POST',
           })
@@ -83,6 +94,7 @@ export const FormBlock: React.FC<
 
           if (req.status >= 400) {
             setIsLoading(false)
+            turnstileRef.current?.reset()
 
             setError({
               message: res.errors?.[0]?.message || 'Internal Server Error',
@@ -113,7 +125,7 @@ export const FormBlock: React.FC<
 
       void submitForm()
     },
-    [router, formID, redirect, confirmationType],
+    [router, formID, redirect, confirmationType, token, dict, locale],
   )
 
   return (
@@ -152,6 +164,10 @@ export const FormBlock: React.FC<
                     }
                     return null
                   })}
+              </div>
+
+              <div className="mb-4">
+                <Turnstile onToken={setToken} handleRef={turnstileRef} locale={locale} />
               </div>
 
               <Button form={formID} type="submit" variant="default">

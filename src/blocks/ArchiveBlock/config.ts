@@ -54,6 +54,14 @@ export const Archive: Block = {
           label: 'Posts',
           value: 'posts',
         },
+        {
+          label: 'Projects',
+          value: 'projects',
+        },
+        {
+          label: 'Services',
+          value: 'services',
+        },
       ],
     },
     {

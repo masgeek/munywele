@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
@@ -10,6 +11,8 @@ import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Projects } from './collections/Projects'
 import { Services } from './collections/Services'
+import { Subscribers } from './collections/Subscribers'
+import { subscribeEndpoints } from './endpoints/subscribe'
 import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
@@ -72,7 +75,26 @@ export default buildConfig({
     defaultLocale: 'en',
     fallback: true,
   },
-  collections: [Pages, Posts, Projects, Services, Media, Categories, Users],
+  collections: [Pages, Posts, Projects, Services, Subscribers, Media, Categories, Users],
+  endpoints: subscribeEndpoints,
+  // SMTP is configured through env vars (see .env.example). Without SMTP_HOST, Payload
+  // logs outgoing email to the console, which is what local development wants.
+  ...(process.env.SMTP_HOST
+    ? {
+        email: nodemailerAdapter({
+          defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || 'no-reply@munywele.co.ke',
+          defaultFromName: process.env.EMAIL_FROM_NAME || 'Munywele',
+          transportOptions: {
+            host: process.env.SMTP_HOST,
+            port: Number(process.env.SMTP_PORT || 587),
+            secure: process.env.SMTP_SECURE === 'true',
+            auth: process.env.SMTP_USER
+              ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+              : undefined,
+          },
+        }),
+      }
+    : {}),
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer],
   plugins,
