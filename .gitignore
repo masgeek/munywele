@@ -32,3 +32,6 @@ AGENTS.md
 # Real secrets never get committed; the *.example files are templates
 .env.production
 .env.*.local
+
+# Session handoff snapshots
+.handoff/
