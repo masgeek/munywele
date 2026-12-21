@@ -35,3 +35,6 @@ AGENTS.md
 
 # Session handoff snapshots
 .handoff/
+
+# Local assistant notes
+CLAUDE.md

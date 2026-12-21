@@ -3,8 +3,6 @@
 Consultancy website and portfolio. Payload CMS 3 + Next.js 16 + PostgreSQL.
 Locales: English (default) and Kiswahili, with fallback to English.
 
-*IITA Internal Use*
-
 ## Local setup
 
 1. Create a dedicated database and role (run as a Postgres superuser):
@@ -67,5 +65,4 @@ Files in `deploy/`; nothing here has been run on a real server yet.
 - CI (`.github/workflows/ci.yml`): frozen install, generated-types check, lint, `tsc`, migrate on Postgres 17, integration tests, build. An advisory job runs `pnpm audit --prod`. Dependabot opens weekly grouped PRs.
 - Integration tests (`pnpm test:int`) refuse to run unless `DATABASE_URL` points at a database whose name contains test, ci, mig or scratch.
 - Database schema is managed with Payload migrations in `src/migrations/`: after changing collections run `pnpm payload migrate:create <name>` and commit the result.
-- Not done: Cloudflare Access setup, a newsletter sending tool, analytics with a consent notice, the template demo seed (`/next/seed`) has not been re-checked with localized fields, real photography and copy. The Docker and deploy files are untested on a server.
-- `pnpm audit --prod` reports one moderate advisory (esbuild inside `drizzle-kit`, a dev-time migration tool).
+- Roadmap: newsletter sending, privacy-friendly analytics with a consent notice, real photography and copy, and a production deployment of the Docker and Caddy setup.
