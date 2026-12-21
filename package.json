@@ -45,7 +45,7 @@
     "dotenv": "16.4.7",
     "geist": "^1.10.0",
     "graphql": "^16.15.0",
-    "lucide-react": "0.563.0",
+    "lucide-react": "1.94.0",
     "next": "16.4.6",
     "next-sitemap": "^4.2.3",
     "payload": "3.97.0",
