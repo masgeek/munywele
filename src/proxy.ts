@@ -37,5 +37,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Skip the admin, API, preview routes, Next internals and any path with a file extension.
-  matcher: ['/((?!admin(?:/|$)|api(?:/|$)|next(?:/|$)|_next/|.*\\..*).*)'],
+  matcher: ['/((?!admin(?:/|$)|api(?:/|$)|healthz(?:/|$)|next(?:/|$)|_next/|.*\\..*).*)'],
 }
