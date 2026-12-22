@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react'
 
-import { Turnstile, turnstileEnabled, type TurnstileHandle } from '@/components/Turnstile'
+import { Turnstile, useTurnstileEnabled, type TurnstileHandle } from '@/components/Turnstile'
 import { getDictionary } from '@/i18n/dictionary'
 import { useLocale } from '@/providers/Locale'
 import { getClientSideURL } from '@/utilities/getURL'
@@ -16,6 +16,7 @@ export const NewsletterForm: React.FC = () => {
   const [token, setToken] = useState<string | null>(null)
   const [state, setState] = useState<State>('idle')
   const turnstileRef = useRef<TurnstileHandle | null>(null)
+  const turnstileEnabled = useTurnstileEnabled()
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

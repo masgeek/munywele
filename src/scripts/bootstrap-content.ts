@@ -11,6 +11,7 @@
  * (matched by slug) and the "Contact" form are updated, never duplicated. Updating
  * overwrites edits made to them in the admin.
  */
+import 'dotenv/config' // first: the Payload config reads the environment when imported
 import config from '@payload-config'
 import { getPayload, type Payload } from 'payload'
 

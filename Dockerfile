@@ -1,27 +1,22 @@
 # syntax=docker/dockerfile:1
-# Two stages. `builder` has the full toolchain (it also runs `payload migrate`);
-# `runner` ships only the Next.js standalone bundle.
-# The build needs a reachable database because pages are prerendered from it:
-# deploy/deploy.sh builds with the host network so it can reach the Postgres container.
+# Stages: `tools` has the source and dependencies and runs `payload migrate`,
+# `builder` builds the site, `runner` ships only the Next.js standalone bundle.
+# The build needs no database and no settings; both are supplied when a container runs.
 
 FROM node:24-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
 RUN npm install -g pnpm@12.23.0
 WORKDIR /app
 
-FROM base AS builder
+FROM base AS tools
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
-ARG DATABASE_URL
-ARG PAYLOAD_SECRET
-ARG NEXT_PUBLIC_SERVER_URL
-ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
-ENV DATABASE_URL=$DATABASE_URL PAYLOAD_SECRET=$PAYLOAD_SECRET \
-    NEXT_PUBLIC_SERVER_URL=$NEXT_PUBLIC_SERVER_URL \
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
-RUN pnpm build
 CMD ["pnpm", "payload", "migrate"]
+
+FROM tools AS builder
+# A placeholder, only so the config can load while building.
+RUN PAYLOAD_SECRET=build-only pnpm build
 
 FROM node:24-slim AS runner
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
@@ -33,4 +28,6 @@ COPY --from=builder --chown=app:app /app/public ./public
 RUN mkdir -p /app/public/media && chown -R app:app /app/public/media
 USER app
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node", "server.js"]

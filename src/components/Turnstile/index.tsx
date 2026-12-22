@@ -1,7 +1,7 @@
 'use client'
 
 import Script from 'next/script'
-import React, { useEffect, useId, useRef } from 'react'
+import React, { createContext, useContext, useEffect, useId, useRef } from 'react'
 
 declare global {
   interface Window {
@@ -13,10 +13,16 @@ declare global {
   }
 }
 
-const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+const SiteKeyContext = createContext<string | undefined>(undefined)
+
+/** Hands the site key from the server to the forms. */
+export const TurnstileProvider: React.FC<{ children: React.ReactNode; siteKey?: string }> = ({
+  children,
+  siteKey,
+}) => <SiteKeyContext.Provider value={siteKey}>{children}</SiteKeyContext.Provider>
 
 /** True when a Turnstile site key is configured; forms skip the widget otherwise. */
-export const turnstileEnabled = Boolean(siteKey)
+export const useTurnstileEnabled = () => Boolean(useContext(SiteKeyContext))
 
 export type TurnstileHandle = { reset: () => void }
 
@@ -27,6 +33,7 @@ type Props = {
 }
 
 export const Turnstile: React.FC<Props> = ({ onToken, handleRef, locale }) => {
+  const siteKey = useContext(SiteKeyContext)
   const container = useRef<HTMLDivElement>(null)
   const widgetId = useRef<string | undefined>(undefined)
   const id = useId()
@@ -66,7 +73,7 @@ export const Turnstile: React.FC<Props> = ({ onToken, handleRef, locale }) => {
       if (widgetId.current) window.turnstile?.remove(widgetId.current)
       widgetId.current = undefined
     }
-  }, [handleRef, locale])
+  }, [handleRef, locale, siteKey])
 
   if (!siteKey) return null
 

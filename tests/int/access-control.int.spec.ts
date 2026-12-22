@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 // These tests create and delete real rows, so refuse to run against anything that
 // is not obviously a throwaway database (the CI database, or *_test / *_mig / *_scratch).
-const dbName = new URL(process.env.DATABASE_URL ?? 'postgres://x/none').pathname.slice(1)
+const dbName = process.env.DB_DATABASE ?? ''
 if (!/(test|ci|mig|scratch)/.test(dbName)) {
   throw new Error(`Refusing to run integration tests against database "${dbName}"`)
 }

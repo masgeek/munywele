@@ -4,26 +4,26 @@
 #
 # Encryption uses `age` with a PUBLIC key, so no decryption secret lives on the server.
 # Keep the matching private key somewhere else (password manager, offline).
-# Required in .env.production:  BACKUP_AGE_RECIPIENT=age1...
+# Required in .env:  BACKUP_AGE_RECIPIENT=age1...
 # Optional (off-site copy):     BACKUP_RCLONE_REMOTE=remote:bucket/munywele   (rclone configured on the host)
 # Optional:                     BACKUP_KEEP_DAYS=14   (local retention, default 14)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-set -a; . ./.env.production; set +a
-: "${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT in .env.production}"
+set -a; . ./.env; set +a
+: "${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT in .env}"
 
 LABEL="${1:-nightly}"
 DEST="${BACKUP_DIR:-/var/backups/munywele}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-COMPOSE=(docker compose --env-file .env.production -f deploy/docker-compose.prod.yml)
+COMPOSE=(docker compose)
 umask 077
 mkdir -p "$DEST"
 
 DB_FILE="$DEST/db-$LABEL-$STAMP.sql.gz.age"
 MEDIA_FILE="$DEST/media-$LABEL-$STAMP.tar.gz.age"
 
-"${COMPOSE[@]}" exec -T db pg_dump -U munywele -d munywele --no-owner \
+"${COMPOSE[@]}" exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' \
   | gzip | age -r "$BACKUP_AGE_RECIPIENT" -o "$DB_FILE"
 
 "${COMPOSE[@]}" exec -T web tar -czf - -C /app/public media 2>/dev/null \
