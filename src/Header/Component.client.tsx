@@ -33,8 +33,8 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
 
   return (
     <header className="container relative z-20   " {...(theme ? { 'data-theme': theme } : {})}>
-      <div className="py-8 flex justify-between">
-        <Link href={`/${locale}`}>
+      <div className="py-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <Link href={`/${locale}`} className="shrink-0">
           <Logo loading="eager" priority="high" />
         </Link>
         <HeaderNav data={data} />

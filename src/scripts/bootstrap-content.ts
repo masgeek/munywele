@@ -6,12 +6,15 @@
  *   BOOTSTRAP_PUBLISH=true pnpm bootstrap:content   publish immediately
  *   CONTACT_EMAIL_TO=you@example.com ...   address that receives contact form messages
  *
- * The copy is deliberately generic placeholder text: review and edit it in the admin
- * before publishing. The script is idempotent: existing pages (matched by slug) and an
- * existing "Contact" form are updated, never duplicated.
+ * Copy comes from the company profile (see company-content.ts): review it in the
+ * admin before publishing. The script is idempotent: existing pages and services
+ * (matched by slug) and the "Contact" form are updated, never duplicated. Updating
+ * overwrites edits made to them in the admin.
  */
 import config from '@payload-config'
 import { getPayload, type Payload } from 'payload'
+
+import { about, clients, contact, partners, projects, services } from './company-content'
 
 type Locale = 'en' | 'sw'
 const publish = process.env.BOOTSTRAP_PUBLISH === 'true'
@@ -43,24 +46,23 @@ const rich = (...children: ReturnType<typeof block>[]) =>
 const copy = {
   en: {
     homeTitle: 'Home',
-    heroH: 'Practical consultancy, built around your goals',
+    heroH: 'Great software solves great problems',
     heroP:
-      'We help organisations plan, deliver and learn from their work. See what we do and the projects we have delivered.',
-    exploreP: 'Start with the projects we have delivered, or tell us what you need.',
-    selectedWork: 'Selected work',
+      'Munywele Consulting builds web, mobile and integrated systems, and helps keep them secure and running.',
+    exploreP: 'See what we can build for you, or tell us what you need.',
     whatWeDo: 'What we do',
+    selectedWork: 'Selected work',
     ctaH: 'Have something in mind?',
-    ctaP: 'Tell us about it. We reply within two working days.',
+    ctaP: 'Tell us about it.',
     ctaLabel: 'Get in touch',
     aboutTitle: 'About',
-    aboutH: 'About us',
-    aboutP1:
-      'Replace this text with a short introduction: who you are, the experience you bring and the kind of clients you work with.',
-    aboutP2:
-      'Add a second paragraph about how you work, and what a client can expect when they hire you.',
+    aboutH: 'About Munywele Consulting',
     contactTitle: 'Contact',
     contactH: 'Contact us',
-    contactP: 'Send a message and we will reply by email.',
+    contactP: 'Send us a message, email or call.',
+    addressLabel: 'Visit',
+    emailLabel: 'Email',
+    phoneLabel: 'Phone',
     privacyTitle: 'Privacy',
     privacyH: 'Privacy notice',
     privacyP1:
@@ -85,24 +87,23 @@ const copy = {
   },
   sw: {
     homeTitle: 'Mwanzo',
-    heroH: 'Ushauri wa vitendo, unaozingatia malengo yako',
+    heroH: 'Programu bora hutatua matatizo makubwa',
     heroP:
-      'Tunasaidia mashirika kupanga, kutekeleza na kujifunza kutokana na kazi zao. Tazama huduma zetu na miradi tuliyokamilisha.',
-    exploreP: 'Anza na miradi tuliyokamilisha, au tuambie unachohitaji.',
-    selectedWork: 'Kazi teule',
+      'Munywele Consulting huunda mifumo ya wavuti, simu na iliyounganishwa, na husaidia kuiweka salama na kufanya kazi.',
+    exploreP: 'Angalia tunachoweza kukujengea, au tuambie unachohitaji.',
     whatWeDo: 'Tunachofanya',
+    selectedWork: 'Kazi teule',
     ctaH: 'Una jambo akilini?',
-    ctaP: 'Tuambie. Tunajibu ndani ya siku mbili za kazi.',
+    ctaP: 'Tuambie.',
     ctaLabel: 'Wasiliana nasi',
     aboutTitle: 'Kuhusu',
-    aboutH: 'Kuhusu sisi',
-    aboutP1:
-      'Badilisha maandishi haya na utangulizi mfupi: wewe ni nani, uzoefu ulionao na aina ya wateja unaofanya nao kazi.',
-    aboutP2:
-      'Ongeza aya ya pili kuhusu jinsi unavyofanya kazi, na kile mteja anachoweza kutarajia anapokuajiri.',
+    aboutH: 'Kuhusu Munywele Consulting',
     contactTitle: 'Mawasiliano',
     contactH: 'Wasiliana nasi',
-    contactP: 'Tuma ujumbe nasi tutajibu kwa barua pepe.',
+    contactP: 'Tutumie ujumbe, barua pepe au tupigie simu.',
+    addressLabel: 'Tutembelee',
+    emailLabel: 'Barua pepe',
+    phoneLabel: 'Simu',
     privacyTitle: 'Faragha',
     privacyH: 'Taarifa ya faragha',
     privacyP1:
@@ -224,6 +225,98 @@ async function main() {
   }
   await payload.update({ collection: 'forms', id: formId, locale: 'sw', data: formData('sw') as never })
 
+  // Services ----------------------------------------------------------------
+  const ctx = { disableRevalidate: true }
+  const serviceIds = new Map<string, number>()
+  for (const [order, service] of services.entries()) {
+    const data = (l: Locale) => ({
+      title: service.title[l],
+      summary: service.summary[l],
+      order,
+      featured: true,
+      _status: status,
+    })
+    const found = await payload.find({
+      collection: 'services',
+      where: { slug: { equals: service.slug } },
+      limit: 1,
+      depth: 0,
+      draft: true,
+    })
+    const offerings = service.offerings.map((o) => ({ title: o.en }))
+    const saved = found.docs[0]
+      ? await payload.update({
+          collection: 'services',
+          id: found.docs[0].id,
+          locale: 'en',
+          data: { ...data('en'), offerings } as never,
+          context: ctx,
+        })
+      : await payload.create({
+          collection: 'services',
+          locale: 'en',
+          data: { slug: service.slug, ...data('en'), offerings } as never,
+          context: ctx,
+        })
+    // Reuse the array row ids, otherwise the Kiswahili update replaces the rows and drops English.
+    const rows = (saved.offerings ?? []).map((row, i) => ({
+      id: row.id,
+      title: service.offerings[i].sw,
+    }))
+    await payload.update({
+      collection: 'services',
+      id: saved.id,
+      locale: 'sw',
+      data: { ...data('sw'), offerings: rows } as never,
+      context: ctx,
+    })
+    serviceIds.set(service.slug, saved.id)
+    payload.logger.info(`service "${service.slug}" ready (${status})`)
+  }
+
+  // Projects ----------------------------------------------------------------
+  // Newest is listed first, so create in reverse to keep the array order on screen.
+  for (const project of [...projects].reverse()) {
+    const data = (l: Locale) => ({
+      title: project.title[l],
+      summary: project.summary[l],
+      approach: rich(block('paragraph', project.approach[l])),
+      featured: true,
+      _status: status,
+    })
+    const shared = {
+      services: project.services.map((s) => serviceIds.get(s)!),
+      projectUrl: project.url || null,
+    }
+    const found = await payload.find({
+      collection: 'projects',
+      where: { slug: { equals: project.slug } },
+      limit: 1,
+      depth: 0,
+      draft: true,
+    })
+    const id = found.docs[0]
+      ? found.docs[0].id
+      : (
+          await payload.create({
+            collection: 'projects',
+            locale: 'en',
+            data: { slug: project.slug, ...data('en'), ...shared } as never,
+            context: ctx,
+          })
+        ).id
+    for (const l of ['en', 'sw'] as const) {
+      await payload.update({
+        collection: 'projects',
+        id,
+        locale: l,
+        data: { ...data(l), ...shared } as never,
+        context: ctx,
+      })
+    }
+    payload.logger.info(`project "${project.slug}" ready (${status})`)
+  }
+
   // Pages -------------------------------------------------------------------
   const archive = (relationTo: 'projects' | 'services', heading: string, limit: number) => ({
     blockType: 'archive' as const,
@@ -245,12 +338,12 @@ async function main() {
         blockType: 'cta',
         richText: rich(block('paragraph', copy[l].exploreP)),
         links: [
-          { link: { type: 'custom', label: copy[l].nav.projects, url: '/projects', appearance: 'default', newTab: false } },
+          { link: { type: 'custom', label: copy[l].whatWeDo, url: '/services', appearance: 'default', newTab: false } },
           { link: { type: 'custom', label: copy[l].ctaLabel, url: '/contact', appearance: 'outline', newTab: false } },
         ],
       },
-      archive('services', copy[l].whatWeDo, 3),
-      archive('projects', copy[l].selectedWork, 3),
+      archive('services', copy[l].whatWeDo, services.length),
+      archive('projects', copy[l].selectedWork, projects.length),
       {
         blockType: 'cta',
         richText: rich(block('heading', copy[l].ctaH, 'h2'), block('paragraph', copy[l].ctaP)),
@@ -264,10 +357,34 @@ async function main() {
     columns: [{ size: 'twoThirds' as const, richText: rich(...children), enableLink: false }],
   })
 
+  const columns = (size: 'half' | 'oneThird', cols: ReturnType<typeof block>[][]) => ({
+    blockType: 'content' as const,
+    columns: cols.map((c) => ({ size, richText: rich(...c), enableLink: false })),
+  })
+
   await upsertPage(payload, 'about', (l) => ({
     title: copy[l].aboutTitle,
     hero: { type: 'lowImpact', richText: rich(block('heading', copy[l].aboutH, 'h1')) },
-    layout: [contentBlock(block('paragraph', copy[l].aboutP1), block('paragraph', copy[l].aboutP2))],
+    layout: [
+      contentBlock(block('paragraph', about.background[l])),
+      columns('half', [
+        [block('heading', about.visionH[l], 'h2'), block('paragraph', about.vision[l])],
+        [block('heading', about.missionH[l], 'h2'), block('paragraph', about.mission[l])],
+      ]),
+      contentBlock(
+        block('heading', about.valuesH[l], 'h2'),
+        block('paragraph', about.values[l]),
+        block('heading', about.methodH[l], 'h2'),
+        block('paragraph', about.method[l]),
+        block('paragraph', about.steps[l]),
+        block('heading', about.securityH[l], 'h2'),
+        block('paragraph', about.security[l]),
+      ),
+      columns('half', [
+        [block('heading', about.clientsH[l], 'h2'), ...clients.map((c) => block('paragraph', c))],
+        [block('heading', about.partnersH[l], 'h2'), ...partners.map((p) => block('paragraph', p))],
+      ]),
+    ],
   }))
 
   await upsertPage(payload, 'contact', (l) => ({
@@ -280,6 +397,15 @@ async function main() {
         enableIntro: true,
         introContent: rich(block('heading', copy[l].contactH, 'h1'), block('paragraph', copy[l].contactP)),
       },
+      columns('oneThird', [
+        [block('heading', copy[l].emailLabel, 'h3'), block('paragraph', contact.email)],
+        [block('heading', copy[l].phoneLabel, 'h3'), block('paragraph', contact.phone)],
+        [
+          block('heading', copy[l].addressLabel, 'h3'),
+          block('paragraph', contact.building),
+          block('paragraph', contact.street),
+        ],
+      ]),
     ],
   }))
 
