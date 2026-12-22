@@ -4,6 +4,6 @@ export const siteName = 'Munywele Consulting'
 export const legalName = 'Munywele Consulting Ltd'
 
 export const siteDescription: Record<'en' | 'sw', string> = {
-  en: 'Munywele Consulting Ltd: consultancy services and portfolio.',
-  sw: 'Munywele Consulting Ltd: huduma za ushauri na kazi zetu.',
+  en: 'Web, mobile and integrated software, cyber security and DevOps from Munywele Consulting Ltd.',
+  sw: 'Programu za wavuti na simu, uunganishaji, usalama wa mtandao na DevOps kutoka Munywele Consulting Ltd.',
 }

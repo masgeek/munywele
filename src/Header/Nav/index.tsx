@@ -18,7 +18,7 @@ export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
   const dict = getDictionary(locale)
 
   return (
-    <nav className="flex gap-3 items-center">
+    <nav className="flex flex-wrap gap-x-3 gap-y-2 items-center">
       {navItems.map(({ link }, i) => {
         return <CMSLink key={i} {...link} appearance="link" />
       })}
