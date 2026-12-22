@@ -26,7 +26,8 @@ services:
       network: host # lets the build reach the db on 127.0.0.1:5432
       target: runner
       args:
-        DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@127.0.0.1:5432/munywele
+        DB_HOST: 127.0.0.1
+        DB_PASSWORD: ${POSTGRES_PASSWORD}
         PAYLOAD_SECRET: ${PAYLOAD_SECRET}
         NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
@@ -39,7 +40,8 @@ services:
       - '127.0.0.1:3000:3000'
     env_file: ../.env.production
     environment:
-      DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@db:5432/munywele
+      DB_HOST: db
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - media:/app/public/media
     healthcheck:
@@ -57,7 +59,8 @@ services:
       network: host
       target: builder
       args:
-        DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@127.0.0.1:5432/munywele
+        DB_HOST: 127.0.0.1
+        DB_PASSWORD: ${POSTGRES_PASSWORD}
         PAYLOAD_SECRET: ${PAYLOAD_SECRET}
         NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
     image: munywele-builder:latest
@@ -66,7 +69,8 @@ services:
         condition: service_healthy
     env_file: ../.env.production
     environment:
-      DATABASE_URL: postgresql://munywele:${POSTGRES_PASSWORD}@db:5432/munywele
+      DB_HOST: db
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
     command: ['pnpm', 'payload', 'migrate']
 
 volumes:

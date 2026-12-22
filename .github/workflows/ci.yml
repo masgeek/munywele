@@ -34,7 +34,11 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://munywele:munywele@localhost:5432/munywele_ci
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_DATABASE: munywele_ci
+      DB_USERNAME: munywele
+      DB_PASSWORD: munywele
       # Throwaway values: this database exists only for the duration of the job.
       PAYLOAD_SECRET: ci-only-secret-not-used-anywhere-else
       CRON_SECRET: ci-only-cron-secret

@@ -4,6 +4,7 @@ import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
 import { fileURLToPath } from 'url'
+import { databaseConfig } from './utilities/databaseConfig'
 
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
@@ -63,9 +64,7 @@ export default buildConfig({
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
   db: postgresAdapter({
-    pool: {
-      connectionString: process.env.DATABASE_URL,
-    },
+    pool: databaseConfig(),
   }),
   localization: {
     locales: [

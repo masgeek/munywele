@@ -13,7 +13,7 @@ Locales: English (default) and Kiswahili, with fallback to English.
    ```
 
    Or use Docker: `docker compose up -d` (user, password and database are all `munywele`; development only).
-2. Edit `.env` and set `DATABASE_URL`. Secrets for `PAYLOAD_SECRET`, `CRON_SECRET` and `PREVIEW_SECRET` are already generated. `.env` is gitignored.
+2. Edit `.env` and set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`. Secrets for `PAYLOAD_SECRET`, `CRON_SECRET` and `PREVIEW_SECRET` are already generated. `.env` is gitignored.
 3. `pnpm install`, then `pnpm dev` and open http://localhost:3000/admin to create the first admin user.
 4. Optional demo content: use the seed button on the admin dashboard.
 
@@ -63,6 +63,6 @@ Files in `deploy/`; nothing here has been run on a real server yet.
 - Branding uses the supplied logos (`src/components/Logo/Logo.tsx`, theme tokens in `globals.css`). **Brand:** red and black from the Munywele Consulting logo files (`public/brand/`: `logo.svg` dark, `logo-white.svg` for dark backgrounds and the footer, `mark.svg` is the favicon). **Content:** `pnpm bootstrap:content` creates the pages and services from the company profile (`src/scripts/company-content.ts`); review the Kiswahili before publishing. After running `pnpm bootstrap:content` against a live server, restart it (or redeploy): the header and footer are cached.
 - SEO: Organization (ProfessionalService) and Service JSON-LD, hreflang, per-collection sitemaps, robots, default share image.
 - CI (`.github/workflows/ci.yml`): frozen install, generated-types check, lint, `tsc`, migrate on Postgres 17, integration tests, build. An advisory job runs `pnpm audit --prod`. Dependabot opens weekly grouped PRs.
-- Integration tests (`pnpm test:int`) refuse to run unless `DATABASE_URL` points at a database whose name contains test, ci, mig or scratch.
+- Integration tests (`pnpm test:int`) refuse to run unless `DB_DATABASE` is a name that contains test, ci, mig or scratch.
 - Database schema is managed with Payload migrations in `src/migrations/`: after changing collections run `pnpm payload migrate:create <name>` and commit the result.
 - Roadmap: newsletter sending, privacy-friendly analytics with a consent notice, real photography and copy, and a production deployment of the Docker and Caddy setup.
