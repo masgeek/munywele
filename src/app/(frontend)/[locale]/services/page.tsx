@@ -6,17 +6,11 @@ import { getPayload } from 'payload'
 import React from 'react'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
-import { defaultLocale, isLocale, locales, type Locale } from '@/i18n/config'
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionary'
 import { siteName } from '@/utilities/siteConfig'
 
-export const revalidate = 600
-
 type Args = { params: Promise<{ locale: string }> }
-
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }))
-}
 
 export default async function Page({ params: paramsPromise }: Args) {
   const { locale } = await paramsPromise

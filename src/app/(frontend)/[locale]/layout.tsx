@@ -8,7 +8,9 @@ import React from 'react'
 import { AdminBar } from '@/components/AdminBar'
 import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
-import { isLocale, locales } from '@/i18n/config'
+import { TurnstileProvider } from '@/components/Turnstile'
+import { runtimeEnv } from '@/utilities/runtimeEnv'
+import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionary'
 import { Providers } from '@/providers'
 import { LocaleProvider } from '@/providers/Locale'
@@ -23,9 +25,9 @@ import { JsonLd } from '@/components/JsonLd'
 import { NewsletterNotice } from '@/components/NewsletterNotice'
 import { siteDescription, siteName } from '@/utilities/siteConfig'
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }))
-}
+// Rendered per request, so the Docker image builds without a database and takes its
+// settings from the container's environment.
+export const dynamic = 'force-dynamic'
 
 type Args = {
   children: React.ReactNode
@@ -67,22 +69,24 @@ export default async function RootLayout({ children, params }: Args) {
         >
           {getDictionary(locale).skipToContent}
         </a>
-        <Providers>
-          <LocaleProvider locale={locale}>
-            <AdminBar
-              adminBarProps={{
-                preview: isEnabled,
-              }}
-            />
+        <TurnstileProvider siteKey={runtimeEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY')}>
+          <Providers>
+            <LocaleProvider locale={locale}>
+              <AdminBar
+                adminBarProps={{
+                  preview: isEnabled,
+                }}
+              />
 
-            <NewsletterNotice />
-            <Header locale={locale} />
-            <main id="main" className="contents">
-              {children}
-            </main>
-            <Footer locale={locale} />
-          </LocaleProvider>
-        </Providers>
+              <NewsletterNotice />
+              <Header locale={locale} />
+              <main id="main" className="contents">
+                {children}
+              </main>
+              <Footer locale={locale} />
+            </LocaleProvider>
+          </Providers>
+        </TurnstileProvider>
       </body>
     </html>
   )

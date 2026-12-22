@@ -11,23 +11,9 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { Media } from '@/components/Media'
 import { PayloadRedirects } from '@/components/PayloadRedirects'
 import RichText from '@/components/RichText'
-import { defaultLocale, isLocale, localizePath, locales, type Locale } from '@/i18n/config'
+import { defaultLocale, isLocale, localizePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionary'
 import { generateMeta } from '@/utilities/generateMeta'
-
-export async function generateStaticParams() {
-  const payload = await getPayload({ config: configPromise })
-  const projects = await payload.find({
-    collection: 'projects',
-    draft: false,
-    limit: 1000,
-    overrideAccess: false,
-    pagination: false,
-    select: { slug: true },
-  })
-
-  return locales.flatMap((locale) => projects.docs.map(({ slug }) => ({ locale, slug })))
-}
 
 type Args = {
   params: Promise<{ locale: string; slug?: string }>

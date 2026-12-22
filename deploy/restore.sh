@@ -8,27 +8,29 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 FILE="${1:?usage: restore.sh <backup.sql.gz.age> [--into-production]}"
 : "${AGE_IDENTITY:?set AGE_IDENTITY to the path of your age private key}"
-COMPOSE=(docker compose --env-file .env.production -f deploy/docker-compose.prod.yml)
+COMPOSE=(docker compose)
+DB_USER="$("${COMPOSE[@]}" exec -T db printenv POSTGRES_USER)"
+DB_NAME="$("${COMPOSE[@]}" exec -T db printenv POSTGRES_DB)"
 
 if [ "${2:-}" = "--into-production" ]; then
   read -r -p "This REPLACES the live database. Type 'replace' to continue: " ok
   [ "$ok" = "replace" ] || exit 1
-  TARGET=munywele
+  TARGET="$DB_NAME"
   "${COMPOSE[@]}" stop web
-  "${COMPOSE[@]}" exec -T db psql -U munywele -d postgres -c "drop database if exists $TARGET" -c "create database $TARGET owner munywele"
+  "${COMPOSE[@]}" exec -T db psql -U "$DB_USER" -d postgres -c "drop database if exists $TARGET" -c "create database $TARGET owner $DB_USER"
 else
-  TARGET=munywele_restore_check
-  "${COMPOSE[@]}" exec -T db psql -U munywele -d postgres -c "drop database if exists $TARGET" -c "create database $TARGET owner munywele"
+  TARGET="${DB_NAME}_restore_check"
+  "${COMPOSE[@]}" exec -T db psql -U "$DB_USER" -d postgres -c "drop database if exists $TARGET" -c "create database $TARGET owner $DB_USER"
 fi
 
-age -d -i "$AGE_IDENTITY" "$FILE" | gunzip | "${COMPOSE[@]}" exec -T db psql -q -U munywele -d "$TARGET" -v ON_ERROR_STOP=1 >/dev/null
+age -d -i "$AGE_IDENTITY" "$FILE" | gunzip | "${COMPOSE[@]}" exec -T db psql -q -U "$DB_USER" -d "$TARGET" -v ON_ERROR_STOP=1 >/dev/null
 
 echo "Restored into '$TARGET'. Row counts:"
-"${COMPOSE[@]}" exec -T db psql -U munywele -d "$TARGET" -tAc \
+"${COMPOSE[@]}" exec -T db psql -U "$DB_USER" -d "$TARGET" -tAc \
   "select 'pages', count(*) from pages union all select 'projects', count(*) from projects union all select 'subscribers', count(*) from subscribers"
 
-if [ "$TARGET" = "munywele_restore_check" ]; then
-  "${COMPOSE[@]}" exec -T db psql -U munywele -d postgres -c "drop database $TARGET" >/dev/null
+if [ "$TARGET" = "${DB_NAME}_restore_check" ]; then
+  "${COMPOSE[@]}" exec -T db psql -U "$DB_USER" -d postgres -c "drop database $TARGET" >/dev/null
   echo "Scratch database dropped. Backup is restorable."
 else
   "${COMPOSE[@]}" up -d web

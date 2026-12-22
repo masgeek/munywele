@@ -1,15 +1,54 @@
+# The site and its database. Settings come from .env (see .env.example).
+# Run everything:  docker compose up -d --build
+# Database only (for `pnpm dev`):  docker compose up -d db
+name: munywele
+
 services:
-  postgres:
+  db:
     image: postgres:17-alpine
     restart: unless-stopped
-    ports:
-      - '127.0.0.1:5432:5432'
     environment:
-      POSTGRES_USER: munywele
-      POSTGRES_PASSWORD: munywele
-      POSTGRES_DB: munywele
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      retries: 20
+
+  # Applies database migrations, then exits. The site starts after it succeeds.
+  migrate:
+    build:
+      context: .
+      target: tools
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: .
+    image: munywele-web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - media:/app/public/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
+  media:

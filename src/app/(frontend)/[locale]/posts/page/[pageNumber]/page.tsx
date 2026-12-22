@@ -9,10 +9,8 @@ import React from 'react'
 import PageClient from './page.client'
 import { notFound } from 'next/navigation'
 
-import { defaultLocale, isLocale, locales } from '@/i18n/config'
+import { defaultLocale, isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionary'
-
-export const revalidate = 600
 
 type Args = {
   params: Promise<{
@@ -79,23 +77,3 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   }
 }
 
-export async function generateStaticParams() {
-  const payload = await getPayload({ config: configPromise })
-  const { totalDocs } = await payload.count({
-    collection: 'posts',
-    overrideAccess: false,
-  })
-
-  // The archive shows 12 posts per page.
-  const totalPages = Math.ceil(totalDocs / 12)
-
-  const pages: { locale: string; pageNumber: string }[] = []
-
-  for (const locale of locales) {
-    for (let i = 1; i <= totalPages; i++) {
-      pages.push({ locale, pageNumber: String(i) })
-    }
-  }
-
-  return pages
-}

@@ -12,26 +12,12 @@ import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { Media } from '@/components/Media'
 import { PayloadRedirects } from '@/components/PayloadRedirects'
 import RichText from '@/components/RichText'
-import { defaultLocale, isLocale, localizePath, locales, type Locale } from '@/i18n/config'
+import { defaultLocale, isLocale, localizePath, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionary'
 import { JsonLd } from '@/components/JsonLd'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
 import { siteName } from '@/utilities/siteConfig'
-
-export async function generateStaticParams() {
-  const payload = await getPayload({ config: configPromise })
-  const services = await payload.find({
-    collection: 'services',
-    draft: false,
-    limit: 1000,
-    overrideAccess: false,
-    pagination: false,
-    select: { slug: true },
-  })
-
-  return locales.flatMap((locale) => services.docs.map(({ slug }) => ({ locale, slug })))
-}
 
 type Args = {
   params: Promise<{ locale: string; slug?: string }>

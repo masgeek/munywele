@@ -13,7 +13,7 @@ import { getClientSideURL } from '@/utilities/getURL'
 import { localizePath } from '@/i18n/config'
 import { useLocale } from '@/providers/Locale'
 import { getDictionary } from '@/i18n/dictionary'
-import { Turnstile, turnstileEnabled, type TurnstileHandle } from '@/components/Turnstile'
+import { Turnstile, useTurnstileEnabled, type TurnstileHandle } from '@/components/Turnstile'
 
 export type FormBlockType = {
   blockName?: string
@@ -53,6 +53,7 @@ export const FormBlock: React.FC<
   const dict = getDictionary(locale)
   const [token, setToken] = useState<string | null>(null)
   const turnstileRef = useRef<TurnstileHandle | null>(null)
+  const turnstileEnabled = useTurnstileEnabled()
 
   const onSubmit = useCallback(
     (data: FormFieldBlock[]) => {
